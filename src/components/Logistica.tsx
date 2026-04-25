@@ -147,9 +147,8 @@ export function Logistica() {
                       onChange={e => setDeliveryForm({...deliveryForm, modality: e.target.value as DeliveryModality})}
                       className="w-full border border-mover-border rounded-md px-3 py-2 outline-none focus:border-mover-primary bg-white"
                     >
-                      <option value="moto">Moto Entrega</option>
-                      <option value="app">App (Lalamove, 99 etc)</option>
-                      <option value="propria">Frota Própria / Retirada</option>
+                      <option value="moto">Moto Entrega (99, Uber)</option>
+                      <option value="superfrete">Loggi, Jadlog, Sedex, Pac</option>
                     </select>
                   </div>
                   <div>
