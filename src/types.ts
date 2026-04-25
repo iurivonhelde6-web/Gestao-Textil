@@ -1,6 +1,6 @@
 export type OrderStatus = 'corte' | 'costura' | 'pronto' | 'entregue';
 export type ExpenseCategory = 'tecido' | 'costura' | 'frete' | 'outros';
-export type DeliveryModality = 'moto' | 'app' | 'propria' | 'nao_definida';
+export type DeliveryModality = 'moto' | 'super_frete' |  'nao_definida';
 
 export interface Customer {
   id: string;
