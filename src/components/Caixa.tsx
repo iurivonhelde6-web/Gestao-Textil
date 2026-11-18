@@ -1,3 +1,4 @@
+import { initialPayment, paymentLabels, type PaymentMode } from '../payment';
 import { useState } from 'react';
 import { useData } from '../context/DataContext';
 import { Plus, Search } from 'lucide-react';
@@ -21,6 +22,7 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
     customerId: '',
     description: '',
     totalAmount: '',
+    paymentMode: 'sinal' as PaymentMode,
     date: format(new Date(), 'yyyy-MM-dd')
   });
 
@@ -36,19 +38,18 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
   const handleOrderSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const totalAmount = parseFloat(orderForm.totalAmount);
-    // Custom rule: 50% upfront
     addOrder({
       customerId: orderForm.customerId,
       description: orderForm.description,
       totalAmount,
-      paidAmount: totalAmount * 0.5, 
+      paidAmount: initialPayment(totalAmount, orderForm.paymentMode),
       status: 'corte',
       destination: customers.find(c => c.id === orderForm.customerId)?.address || '',
       freightCost: 0,
       freightModality: 'nao_definida',
       date: orderForm.date
     });
-    setOrderForm({ ...orderForm, description: '', totalAmount: '' });
+    setOrderForm({ ...orderForm, description: '', totalAmount: '', paymentMode: 'sinal' });
   };
 
   return (
@@ -72,7 +73,7 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
               : 'border-transparent text-mover-text-light hover:text-mover-text hover:border-mover-border'
           }`}
         >
-          Entradas (Pedidos - Regra 50%)
+          Entradas (Pedidos)
         </button>
       </div>
 
@@ -133,14 +134,21 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
                 <div>
                   <label className="block text-sm font-medium text-mover-text mb-1">Valor Total (R$)</label>
                   <input type="number" step="0.01" min="0" required value={orderForm.totalAmount} onChange={e => setOrderForm({...orderForm, totalAmount: e.target.value})} className="w-full border border-mover-border rounded-md px-3 py-2 outline-none focus:border-mover-primary text-lg font-bold" />
+                </div>
+                <div>
+                  <label htmlFor="payment-mode" className="block text-sm font-medium text-mover-text mb-1">Recebimento</label>
+                  <select id="payment-mode" value={orderForm.paymentMode} onChange={e => setOrderForm({...orderForm, paymentMode: e.target.value as PaymentMode})} className="w-full border border-mover-border rounded-md px-3 py-2 bg-white">
+                    <option value="sinal">{paymentLabels.sinal}</option>
+                    <option value="integral">{paymentLabels.integral}</option>
+                  </select>
                   {orderForm.totalAmount && (
-                    <p className="text-xs text-mover-text-light mt-1">
-                      (Sinal gerado: R$ {(parseFloat(orderForm.totalAmount) / 2).toFixed(2)})
+                    <p className="mt-1 text-xs text-mover-text-light">
+                      Valor recebido agora: {initialPayment(Number(orderForm.totalAmount), orderForm.paymentMode).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </p>
                   )}
                 </div>
                 <button type="submit" disabled={customers.length === 0} className="w-full bg-mover-primary text-white py-2 rounded-md font-medium hover:bg-mover-primary-hover transition-colors disabled:opacity-50">
-                  Gerar Pedido (Regra 50%)
+                  Registrar pedido
                 </button>
                 {customers.length === 0 && (
                   <p className="text-xs text-red-500 text-center">Cadastre um cliente primeiro.</p>
@@ -202,7 +210,7 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
                               </span>
                             ) : (
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-[9px] uppercase tracking-wider font-medium bg-[#F5F1EE] text-[#5D4037]">
-                                Sinal 50% Pago
+                                Sinal pago
                               </span>
                             )}
                           </td>

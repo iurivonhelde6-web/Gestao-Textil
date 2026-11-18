@@ -107,12 +107,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const updateOrderStatus = (id: string, status: OrderStatus) => {
     updateCollection('orders', prev => prev.map(o => {
       if (o.id === id) {
-        // Business logic: if status is changed to 'entregue', paidAmount becomes totalAmount (the remaining 50% is paid)
-        let newPaidAmount = o.paidAmount;
-        if (status === 'entregue') {
-          newPaidAmount = o.totalAmount;
-        }
-        return { ...o, status, paidAmount: newPaidAmount };
+        const paidAmount = status === 'entregue' ? o.totalAmount : o.paidAmount;
+        return { ...o, status, paidAmount };
       }
       return o;
     }));

@@ -52,7 +52,6 @@ export function Logistica() {
   };
 
   const handleCompleteDelivery = (id: string) => {
-    // This action also triggers 50% remainder payment in the context
     updateOrderStatus(id, 'entregue');
     setSelectedOrder(null);
   };
@@ -63,7 +62,7 @@ export function Logistica() {
         <div>
           <h2 className="text-xl font-semibold text-mover-text">Frete & Entrega</h2>
           <p className="text-sm text-mover-text-light mt-1">
-            Gerencie os pedidos prontos para envio. Ao finalizar a entrega, os 50% restantes são computados no caixa.
+            Gerencie os pedidos prontos para envio. Ao finalizar a entrega, o saldo pendente do pedido é computado no caixa.
           </p>
         </div>
         <div className="text-right">
@@ -176,7 +175,7 @@ export function Logistica() {
                     onClick={() => handleCompleteDelivery(selectedOrder.id)}
                     className="flex-1 flex items-center justify-center gap-2 bg-status-entregue text-white py-2 rounded-md font-medium hover:bg-green-800 transition-colors"
                   >
-                    <Truck size={18} /> Finalizar Entrega (Quitar Pedido)
+                    <Truck size={18} /> Finalizar entrega
                   </button>
                 </div>
               </form>

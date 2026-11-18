@@ -22,7 +22,7 @@ export interface Order {
   customerId: string;
   description: string;
   totalAmount: number;
-  paidAmount: number; // 50% at creation, 100% when delivered
+  paidAmount: number;
   status: OrderStatus;
   destination: string;
   freightCost: number;
