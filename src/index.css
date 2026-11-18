@@ -40,6 +40,18 @@ button:enabled {
   box-shadow: 0 2px 6px #172f2709;
 }
 
+.workspace-main {
+  background:
+    radial-gradient(ellipse at 90% 8%, #d2eae1, transparent 44rem),
+    radial-gradient(ellipse at 8% 35%, #e3eee8, transparent 40rem),
+    var(--color-mover-bg);
+}
+
+.workspace-header {
+  border-bottom: 1px solid var(--color-mover-border);
+  background: #f8fbf9;
+}
+
 .dashboard-hero {
   display: flex;
   flex-wrap: wrap;
@@ -48,8 +60,28 @@ button:enabled {
   gap: 1.25rem;
   padding: clamp(1.25rem, 4vw, 2rem);
   border-radius: 1rem;
+  border: 1px solid #ffffff45;
   color: white;
   background: radial-gradient(ellipse at top right, #34775b, transparent 65%), #173f33;
+  box-shadow: inset 0 1px 0 #ffffff24, 0 10px 26px #173f3324;
+}
+
+.stat-icon {
+  background: #e9f2ed;
+  border: 1px solid #edf7f1;
+  box-shadow: 2px 2px 5px #a5baae80, -2px -2px 5px #fff, inset 1px 1px 1px #fff9;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .workspace-header {
+    background: #f8fbf9d6;
+    backdrop-filter: blur(16px) saturate(135%);
+  }
+
+  .dashboard-hero {
+    background: radial-gradient(ellipse at top right, #4b9f7255, transparent 65%), #123d32ed;
+    backdrop-filter: blur(20px) saturate(120%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

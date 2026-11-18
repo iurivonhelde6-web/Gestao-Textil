@@ -82,8 +82,8 @@ export function Layout({ children, activeTab, setActiveTab }: LayoutProps) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8 border-b border-mover-border bg-white sticky top-0 z-10 shrink-0">
+      <main className="workspace-main flex-1 min-w-0 overflow-auto">
+        <header className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8 workspace-header sticky top-0 z-10">
           <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <button aria-label="Abrir menu" aria-expanded={sidebarOpen}
               onClick={() => setSidebarOpen(true)}
@@ -98,7 +98,7 @@ export function Layout({ children, activeTab, setActiveTab }: LayoutProps) {
           </div>
         </header>
         
-        <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+        <div className="p-4 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
             {children}
           </div>

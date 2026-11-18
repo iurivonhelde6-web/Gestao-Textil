@@ -54,7 +54,7 @@ export function Dashboard({ openCustomers, openIncome }: { openCustomers: () => 
         {stats.map(({ label, value, icon: Icon }) => (
           <article key={label} className="panel min-w-0 p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2.5">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-mover-surface text-mover-primary"><Icon size={18} /></span>
+              <span className="stat-icon grid size-9 shrink-0 place-items-center rounded-xl text-mover-primary"><Icon size={18} /></span>
               <h2 className="text-sm font-medium text-mover-secondary">{label}</h2>
             </div>
             <p className={`break-words text-2xl font-semibold tracking-tight tabular-nums ${value < 0 ? 'text-red-700' : ''}`}>{currency.format(value)}</p>
