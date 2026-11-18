@@ -1,94 +1,108 @@
-import { useData } from '../context/DataContext';
-import { format, subDays, isAfter, startOfWeek, endOfWeek } from 'date-fns';
+import { format, parseISO, isWithinInterval, startOfWeek, endOfWeek } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { ArrowDownLeft, ArrowUpRight, ChartNoAxesColumn, ClipboardList, Plus, Wallet, Users } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { useData } from '../context/DataContext';
 
-export function Dashboard() {
-  const { expenses, orders } = useData();
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
-  // Basic stats
-  const totalRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
-  const totalPaid = orders.reduce((sum, order) => sum + order.paidAmount, 0); // Money actually received
-  const totalExpenses = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const profit = totalPaid - totalExpenses; // Lucro (Entradas Efetivadas - Saidas)
-  
-  // Weekly data prep
+export function Dashboard({ openCustomers, openIncome }: { openCustomers: () => void; openIncome: () => void }) {
+  const { customers, expenses, orders } = useData();
+  const revenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
+  const paid = orders.reduce((sum, order) => sum + order.paidAmount, 0);
+  const spent = expenses.reduce((sum, expense) => sum + expense.amount, 0);
   const now = new Date();
   const start = startOfWeek(now, { weekStartsOn: 1 });
   const end = endOfWeek(now, { weekStartsOn: 1 });
-  
-  const weeklyExpenses = expenses.filter(e => isAfter(new Date(e.date), start) && !isAfter(new Date(e.date), end));
-  const weeklyOrders = orders.filter(o => isAfter(new Date(o.date), start) && !isAfter(new Date(o.date), end));
-  
-  const weeklyExpensesAmount = weeklyExpenses.reduce((sum, e) => sum + e.amount, 0);
-  // Revenue effectively received this week (we consider the paid amounts this week. For simplicity, just using the fact they were created/updated recently, but paidAmount is the safe bet)
-  const weeklyPaidAmount = weeklyOrders.reduce((sum, o) => sum + o.paidAmount, 0);
-
-  const chartData = [
-    {
-      name: 'Semana Atual',
-      Saídas: weeklyExpensesAmount,
-      Lucro: weeklyPaidAmount - weeklyExpensesAmount, 
-      Entradas: weeklyPaidAmount
-    }
+  const inWeek = (date: string) => isWithinInterval(parseISO(date), { start, end });
+  const weeklyExpenses = expenses.filter(expense => inWeek(expense.date));
+  const weeklyOrders = orders.filter(order => inWeek(order.date));
+  const weeklyPaid = weeklyOrders.reduce((sum, order) => sum + order.paidAmount, 0);
+  const weeklySpent = weeklyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const hasWeeklyActivity = weeklyOrders.length > 0 || weeklyExpenses.length > 0;
+  const empty = customers.length + orders.length + expenses.length === 0;
+  const stats = [
+    { label: 'Total em pedidos', value: revenue, icon: ClipboardList },
+    { label: 'Entradas recebidas', value: paid, icon: ArrowDownLeft },
+    { label: 'Despesas', value: spent, icon: ArrowUpRight },
+    { label: 'Saldo de caixa', value: paid - spent, icon: Wallet },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <StatCard title="Receita Bruta (Pedidos)" value={totalRevenue} />
-        <StatCard title="Entradas Efetuadas" value={totalPaid} />
-        <StatCard title="Total de Saídas" value={totalExpenses} />
-        <StatCard 
-          title="Lucro Real" 
-          value={profit} 
-          highlight={true}
-          isAlert={profit < 0}
-        />
+    <div className="space-y-5">
+      <section className="dashboard-hero">
+        <div>
+          <p className="mb-2 text-sm font-medium text-emerald-100 first-letter:uppercase">
+            {format(now, "EEEE, d 'de' MMMM", { locale: ptBR })}
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Visão geral</h1>
+          <p className="mt-2 text-sm text-emerald-50">
+            {empty ? 'Seu painel está zerado. Cadastre um cliente para começar.' : 'Acompanhe seus pedidos e movimentações de caixa.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={openCustomers} className="flex items-center gap-2 rounded-xl border border-white/35 px-4 py-2.5 text-sm font-semibold hover:bg-white/10">
+            <Users size={17} /> Clientes
+          </button>
+          <button onClick={empty ? openCustomers : openIncome} className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-mover-primary hover:bg-emerald-50">
+            <Plus size={17} /> {empty ? 'Cadastrar cliente' : 'Registrar entrada'}
+          </button>
+        </div>
+      </section>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map(({ label, value, icon: Icon }) => (
+          <article key={label} className="panel min-w-0 p-4 sm:p-5">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-mover-surface text-mover-primary"><Icon size={18} /></span>
+              <h2 className="text-sm font-medium text-mover-secondary">{label}</h2>
+            </div>
+            <p className={`break-words text-2xl font-semibold tracking-tight tabular-nums ${value < 0 ? 'text-red-700' : ''}`}>{currency.format(value)}</p>
+          </article>
+        ))}
       </div>
 
-      <div className="bg-white p-6 rounded-2xl border border-mover-border">
-        <h3 className="text-xs font-bold text-mover-secondary uppercase mb-4">Rendimento Semanal</h3>
-        <div className="h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={chartData}
-              margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e6d8cf" />
-              <XAxis dataKey="name" axisLine={false} tickLine={false} />
-              <YAxis axisLine={false} tickLine={false} tickFormatter={(val) => `R$${val}`} />
-              <Tooltip 
-                formatter={(value: number) => `R$ ${value.toFixed(2)}`}
-                cursor={{ fill: 'rgba(139, 90, 43, 0.05)' }}
-                contentStyle={{ borderRadius: '8px', border: '1px solid #e6d8cf' }}
-              />
-              <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
-              <Bar dataKey="Entradas" fill="#c19a6b" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Saídas" fill="#8b5a2b" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Lucro" fill="#d2b48c" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(230px,1fr)]">
+        <section className="panel min-w-0 p-5">
+          <h2 className="font-semibold">Movimentação da semana</h2>
+          <p className="mt-1 text-sm text-mover-secondary">{format(start, 'dd/MM')} a {format(end, 'dd/MM')} · Por data do pedido ou da despesa</p>
+          {hasWeeklyActivity ? (
+            <div className="mt-4 h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={[{ name: 'Semana atual', Entradas: weeklyPaid, Saídas: weeklySpent, Saldo: weeklyPaid - weeklySpent }]} maxBarSize={42}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dce5df" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                  <YAxis axisLine={false} tickLine={false} width={70} tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={value => currency.format(Number(value))} />
+                  <Legend iconType="circle" />
+                  <Bar dataKey="Entradas" fill="#237556" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="Saídas" fill="#cd8357" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="Saldo" fill="#55779b" radius={[5, 5, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="mt-4 grid min-h-52 place-items-center rounded-xl border border-dashed border-mover-border bg-mover-bg p-5 text-center">
+              <div>
+                <ChartNoAxesColumn className="mx-auto mb-3 text-mover-primary" size={25} />
+                <p className="text-sm font-semibold">Nenhuma movimentação nesta semana</p>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className="panel p-5">
+          <h2 className="font-semibold">Registros do MOVER</h2>
+          <dl className="mt-3 divide-y divide-mover-border">
+            {[['Clientes', customers.length], ['Pedidos', orders.length], ['Despesas', expenses.length]].map(([label, count]) => (
+              <div key={label} className="flex justify-between gap-4 py-3 text-sm">
+                <dt className="text-mover-secondary">{label}</dt>
+                <dd className="font-semibold tabular-nums">{count}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </div>
     </div>
   );
-}
-
-function StatCard({ title, value, highlight = false, isAlert = false }: { title: string, value: number, highlight?: boolean, isAlert?: boolean }) {
-  return (
-    <div className={`p-6 rounded-2xl border transition-shadow ${
-      highlight ? 'bg-mover-primary text-mover-bg border-mover-primary' : 'bg-white border-mover-border'
-    }`}>
-      <p className={`text-xs uppercase tracking-widest font-medium mb-1 ${highlight ? 'text-mover-bg opacity-70' : 'text-mover-text-muted'}`}>
-        {title}
-      </p>
-      <p className={`text-3xl ${
-        highlight 
-          ? 'font-light text-mover-bg'
-          : 'font-bold text-mover-text'
-      }`}>
-        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)}
-      </p>
-    </div>
-  )
 }

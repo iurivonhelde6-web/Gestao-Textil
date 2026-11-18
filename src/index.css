@@ -1,43 +1,59 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --color-mover-bg: #FAF7F2;
-  --color-mover-surface: #F5F1EE;
-  --color-mover-primary: #5D4037;
-  --color-mover-primary-hover: #4A332B;
-  --color-mover-secondary: #8D6E63;
-  --color-mover-text: #5D4037;
-  --color-mover-text-light: #8D6E63;
-  --color-mover-text-muted: #A1887F;
-  --color-mover-border: #E0D7D0;
-  --color-mover-accent: #BC8F8F;
-  
-  --color-status-corte: #BC8F8F;
-  --color-status-costura: #8D6E63;
-  --color-status-pronto: #4ADE80;
+  --color-mover-bg: #f4f7f5;
+  --color-mover-surface: #e9f2ed;
+  --color-mover-primary: #225d48;
+  --color-mover-primary-hover: #184833;
+  --color-mover-secondary: #496459;
+  --color-mover-text: #172f27;
+  --color-mover-text-light: #496459;
+  --color-mover-text-muted: #526960;
+  --color-mover-border: #d8e4dd;
+  --color-mover-accent: #6f9989;
+  --color-status-corte: #a35c33;
+  --color-status-costura: #526b92;
+  --color-status-pronto: #4ade80;
   --color-status-entregue: #22c55e;
 }
 
 body {
-  background-color: var(--color-mover-bg);
+  background: var(--color-mover-bg);
   color: var(--color-mover-text);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+button:enabled {
+  cursor: pointer;
 }
-::-webkit-scrollbar-track {
-  background: var(--color-mover-bg);
+
+:focus-visible {
+  outline: 2px solid #287f61;
+  outline-offset: 3px;
 }
-::-webkit-scrollbar-thumb {
-  background: var(--color-mover-border);
-  border-radius: 4px;
+
+.panel {
+  border: 1px solid var(--color-mover-border);
+  border-radius: 1rem;
+  background: white;
+  box-shadow: 0 2px 6px #172f2709;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-mover-text-muted);
+
+.dashboard-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border-radius: 1rem;
+  color: white;
+  background: radial-gradient(ellipse at top right, #34775b, transparent 65%), #173f33;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  aside {
+    transition: none !important;
+  }
 }

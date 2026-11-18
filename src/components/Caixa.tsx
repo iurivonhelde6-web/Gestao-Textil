@@ -4,16 +4,16 @@ import { Plus, Search } from 'lucide-react';
 import { format } from 'date-fns';
 import { ExpenseCategory } from '../types';
 
-export function Caixa() {
+export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entradas' }) {
   const { expenses, orders, addExpense, addOrder, customers } = useData();
-  const [activeTab, setActiveTab] = useState<'saidas' | 'entradas'>('saidas');
+  const [activeTab, setActiveTab] = useState(initialTab);
   
   // Saída form
   const [expenseForm, setExpenseForm] = useState({
     description: '',
     category: 'tecido' as ExpenseCategory,
     amount: '',
-    date: new Date().toISOString().split('T')[0]
+    date: format(new Date(), 'yyyy-MM-dd')
   });
 
   // Entrada form
@@ -21,7 +21,7 @@ export function Caixa() {
     customerId: '',
     description: '',
     totalAmount: '',
-    date: new Date().toISOString().split('T')[0]
+    date: format(new Date(), 'yyyy-MM-dd')
   });
 
   const handleExpenseSubmit = (e: React.FormEvent) => {
