@@ -14,13 +14,22 @@ import { Logistica } from './components/Logistica';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [cashTab, setCashTab] = useState<'saidas' | 'entradas'>('saidas');
+
+  const navigate = (tab: string) => {
+    setCashTab('saidas');
+    setActiveTab(tab);
+  };
 
   return (
     <DataProvider>
-      <Layout activeTab={activeTab} setActiveTab={setActiveTab}>
-        {activeTab === 'dashboard' && <Dashboard />}
+      <Layout activeTab={activeTab} setActiveTab={navigate}>
+        {activeTab === 'dashboard' && <Dashboard openCustomers={() => navigate('clientes')} openIncome={() => {
+          setCashTab('entradas');
+          setActiveTab('caixa');
+        }} />}
         {activeTab === 'clientes' && <Clientes />}
-        {activeTab === 'caixa' && <Caixa />}
+        {activeTab === 'caixa' && <Caixa initialTab={cashTab} />}
         {activeTab === 'producao' && <Producao />}
         {activeTab === 'logistica' && <Logistica />}
       </Layout>

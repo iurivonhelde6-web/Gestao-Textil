@@ -1,11 +1,12 @@
-import { createContext, useContext, ReactNode, useState } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
+import { createContext, useContext, ReactNode, useEffect, useState } from 'react';
+import { dataKey, emptyData, readData, writeData } from './storage';
 import { Customer, Expense, Order, DataState, OrderStatus, DeliveryModality } from '../types';
 
 interface DataContextType {
   customers: Customer[];
   expenses: Expense[];
   orders: Order[];
+  resetData: () => void;
   
   // Customers
   addCustomer: (customer: Omit<Customer, 'id'>) => void;
@@ -27,59 +28,84 @@ interface DataContextType {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-const initialData: DataState = {
-  customers: [],
-  expenses: [],
-  orders: [],
-};
+function loadData() {
+  try {
+    return readData(window.localStorage);
+  } catch {
+    return emptyData();
+  }
+}
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [customers, setCustomers] = useLocalStorage<Customer[]>('mover_customers', initialData.customers);
-  const [expenses, setExpenses] = useLocalStorage<Expense[]>('mover_expenses', initialData.expenses);
-  const [orders, setOrders] = useLocalStorage<Order[]>('mover_orders', initialData.orders);
+  const [{ customers, expenses, orders }, setData] = useState(loadData);
+
+  useEffect(() => {
+    const syncData = (event: StorageEvent) => {
+      if (event.storageArea === window.localStorage && (event.key === dataKey || event.key === null)) {
+        setData(loadData());
+      }
+    };
+    window.addEventListener('storage', syncData);
+    return () => window.removeEventListener('storage', syncData);
+  }, []);
+
+  const saveData = (data: DataState) => {
+    writeData(window.localStorage, data);
+    setData(data);
+  };
+
+  const resetData = () => saveData(emptyData());
+
+  const updateCollection = <K extends keyof DataState>(
+    key: K,
+    update: (records: DataState[K]) => DataState[K],
+  ) => {
+    const data = readData(window.localStorage);
+    saveData({ ...data, [key]: update(data[key]) });
+  };
 
   // --- Customers ---
   const addCustomer = (customer: Omit<Customer, 'id'>) => {
-    setCustomers(prev => [...prev, { ...customer, id: crypto.randomUUID() }]);
+    updateCollection('customers', prev => [...prev, { ...customer, id: crypto.randomUUID() }]);
   };
 
   const updateCustomer = (id: string, data: Partial<Customer>) => {
-    setCustomers(prev => prev.map(c => c.id === id ? { ...c, ...data } : c));
+    updateCollection('customers', prev => prev.map(c => c.id === id ? { ...c, ...data } : c));
   };
 
   const deleteCustomer = (id: string) => {
-    setCustomers(prev => prev.filter(c => c.id !== id));
+    updateCollection('customers', prev => prev.filter(c => c.id !== id));
     // Also consider relation constraints later (like deleting orders if customer deleted, but keep simple for now)
   };
 
   // --- Expenses ---
   const addExpense = (expense: Omit<Expense, 'id'>) => {
-    setExpenses(prev => [...prev, { ...expense, id: crypto.randomUUID() }]);
+    updateCollection('expenses', prev => [...prev, { ...expense, id: crypto.randomUUID() }]);
   };
 
   const updateExpense = (id: string, data: Partial<Expense>) => {
-    setExpenses(prev => prev.map(e => e.id === id ? { ...e, ...data } : e));
+    updateCollection('expenses', prev => prev.map(e => e.id === id ? { ...e, ...data } : e));
   };
 
   const deleteExpense = (id: string) => {
-    setExpenses(prev => prev.filter(e => e.id !== id));
+    updateCollection('expenses', prev => prev.filter(e => e.id !== id));
   };
 
   // --- Orders ---
   const addOrder = (order: Omit<Order, 'id'>) => {
-    setOrders(prev => [...prev, { ...order, id: crypto.randomUUID() }]);
+    updateCollection('orders', prev => [...prev, { ...order, id: crypto.randomUUID() }]);
   };
 
   const updateOrder = (id: string, data: Partial<Order>) => {
-    setOrders(prev => prev.map(o => o.id === id ? { ...o, ...data } : o));
+    updateCollection('orders', prev => prev.map(o => o.id === id ? { ...o, ...data } : o));
   };
 
   const deleteOrder = (id: string) => {
-    setOrders(prev => prev.filter(o => o.id !== id));
+    updateCollection('orders', prev => prev.filter(o => o.id !== id));
   };
 
   const updateOrderStatus = (id: string, status: OrderStatus) => {
-    setOrders(prev => prev.map(o => {
+    updateCollection('orders', prev => prev.map(o => {
       if (o.id === id) {
         // Business logic: if status is changed to 'entregue', paidAmount becomes totalAmount (the remaining 50% is paid)
         let newPaidAmount = o.paidAmount;
@@ -93,7 +119,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const setOrderDelivery = (id: string, modality: DeliveryModality, cost: number, destination: string) => {
-    setOrders(prev => prev.map(o => {
+    updateCollection('orders', prev => prev.map(o => {
       if (o.id === id) {
         return {
           ...o,
@@ -110,7 +136,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   return (
     <DataContext.Provider value={{
-      customers, expenses, orders,
+      customers, expenses, orders, resetData,
       addCustomer, updateCustomer, deleteCustomer,
       addExpense, updateExpense, deleteExpense,
       addOrder, updateOrder, deleteOrder, updateOrderStatus, setOrderDelivery
