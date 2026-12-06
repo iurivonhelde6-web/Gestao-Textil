@@ -3,7 +3,7 @@ import { useData } from '../context/DataContext';
 import { Plus, Edit2, Trash2 } from 'lucide-react';
 
 export function Clientes() {
-  const { customers, addCustomer, updateCustomer, deleteCustomer } = useData();
+  const { customers, orders, addCustomer, updateCustomer, deleteCustomer } = useData();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -49,7 +49,7 @@ export function Clientes() {
         </button>
       </div>
 
-      <div className="bg-white border border-mover-border rounded-xl p-5 overflow-hidden">
+      <div className="panel p-5 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs whitespace-nowrap">
             <thead className="border-b border-mover-bg text-mover-text-muted font-normal">
@@ -75,10 +75,17 @@ export function Clientes() {
                     <td className="py-3 text-mover-secondary truncate max-w-xs">{customer.address}</td>
                     <td className="py-3 text-right">
                       <div className="flex justify-end gap-2 text-mover-text-light">
-                        <button onClick={() => openModal(customer.id)} className="p-1 hover:text-mover-primary transition-colors">
+                        <button type="button" aria-label={`Editar cliente ${customer.name}`} onClick={() => openModal(customer.id)} className="p-1 hover:text-mover-primary transition-colors">
                           <Edit2 size={16} />
                         </button>
-                        <button onClick={() => deleteCustomer(customer.id)} className="p-1 hover:text-red-600 transition-colors">
+                        <button
+                          type="button"
+                          aria-label={`Excluir cliente ${customer.name}`}
+                          title={orders.some(order => order.customerId === customer.id) ? 'Não é possível excluir um cliente com pedidos registrados.' : 'Excluir cliente'}
+                          disabled={orders.some(order => order.customerId === customer.id)}
+                          onClick={() => deleteCustomer(customer.id)}
+                          className="p-1 transition-colors hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-35"
+                        >
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -92,8 +99,8 @@ export function Clientes() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 bg-mover-text/30 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
+        <div className="modal-backdrop fixed inset-0 bg-mover-text/30 flex items-center justify-center p-4 z-50">
+          <div className="modal-panel glass-card rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-mover-border">
               <h3 className="text-lg font-medium text-mover-text">
                 {editingId ? 'Editar Cliente' : 'Novo Cliente'}

@@ -15,6 +15,7 @@ export interface Expense {
   category: ExpenseCategory;
   amount: number;
   date: string;
+  orderId?: string;
 }
 
 export interface Order {

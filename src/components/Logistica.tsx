@@ -1,10 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useData } from '../context/DataContext';
 import { Truck, MapPin, CheckCircle, Clock } from 'lucide-react';
 import { DeliveryModality, Order } from '../types';
+import { format } from 'date-fns';
 
 export function Logistica() {
-  const { orders, customers, setOrderDelivery, updateOrderStatus, addExpense } = useData();
+  const { orders, expenses, customers, setOrderDelivery, updateOrderStatus, addExpense, updateExpense, deleteExpense } = useData();
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   // Consideramo logística apenas os pedidos já produzidos ("pronto") e os já entregues ("entregue")
@@ -21,8 +22,12 @@ export function Logistica() {
 
   const handleSelectOrder = (order: Order) => {
     setSelectedOrder(order);
+    const savedModality = order.freightModality as string;
+    const modality: DeliveryModality = savedModality === 'super_frete' || savedModality === 'superfrete'
+      ? 'super_frete'
+      : 'moto';
     setDeliveryForm({
-      modality: order.freightModality === 'nao_definida' ? 'moto' : order.freightModality,
+      modality,
       cost: order.freightCost.toString(),
       destination: order.destination || customers.find(c => c.id === order.customerId)?.address || ''
     });
@@ -33,18 +38,30 @@ export function Logistica() {
     if (!selectedOrder) return;
     
     const costNum = parseFloat(deliveryForm.cost) || 0;
+    const expenseMarker = ` - Pedido: ${selectedOrder.description}`;
+    const linkedExpenses = expenses.filter(expense => expense.category === 'frete' && expense.orderId === selectedOrder.id);
+    const legacyExpense = expenses.find(expense =>
+      expense.category === 'frete' && !expense.orderId &&
+      expense.description.startsWith('Frete (') && expense.description.endsWith(expenseMarker)
+    );
+    const existingExpense = linkedExpenses[0] ?? legacyExpense;
 
-    // Save info
     setOrderDelivery(selectedOrder.id, deliveryForm.modality, costNum, deliveryForm.destination);
     
-    // Auto add an expense if cost > 0
+    // Keep one linked expense per order and update it when the freight details change.
     if (costNum > 0) {
-      addExpense({
+      const expenseData = {
         description: `Frete (${deliveryForm.modality}) - Pedido: ${selectedOrder.description}`,
         category: 'frete',
         amount: costNum,
-        date: new Date().toISOString().split('T')[0]
-      });
+        date: format(new Date(), 'yyyy-MM-dd'),
+        orderId: selectedOrder.id
+      } as const;
+      if (existingExpense) updateExpense(existingExpense.id, expenseData);
+      else addExpense(expenseData);
+      linkedExpenses.slice(1).forEach(expense => deleteExpense(expense.id));
+    } else {
+      linkedExpenses.forEach(expense => deleteExpense(expense.id));
     }
 
     // Trigger update object for ui immediately
@@ -58,7 +75,7 @@ export function Logistica() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center bg-mover-surface p-4 rounded-lg border border-mover-border">
+      <div className="panel flex justify-between items-center p-4">
         <div>
           <h2 className="text-xl font-semibold text-mover-text">Frete & Entrega</h2>
           <p className="text-sm text-mover-text-light mt-1">
@@ -84,11 +101,12 @@ export function Logistica() {
             </div>
           ) : (
             pendingDeliveries.map(order => (
-              <div 
+              <button
+                type="button"
                 key={order.id} 
                 onClick={() => handleSelectOrder(order)}
-                className={`p-4 rounded-lg border cursor-pointer transition-shadow ${
-                  selectedOrder?.id === order.id ? 'border-mover-primary ring-1 ring-mover-primary/20 bg-white' : 'bg-white border-mover-border hover:shadow-sm'
+                className={`glass-card interactive-surface w-full text-left p-4 rounded-2xl cursor-pointer transition-shadow ${
+                  selectedOrder?.id === order.id ? 'border-mover-primary ring-1 ring-mover-primary/20' : 'hover:shadow-md'
                 }`}
               >
                 <div className="flex justify-between items-start">
@@ -98,7 +116,7 @@ export function Logistica() {
                   <MapPin size={14} className="inline mr-1" />
                   {order.destination || customers.find(c => c.id === order.customerId)?.address || 'Sem destino'}
                 </p>
-              </div>
+              </button>
             ))
           )}
 
@@ -121,7 +139,7 @@ export function Logistica() {
         {/* Action Panel */}
         <div className="lg:col-span-2">
           {selectedOrder ? (
-            <div className="bg-white border border-mover-border rounded-lg shadow-sm p-6">
+            <div className="panel p-6">
               <div className="border-b border-mover-border pb-4 mb-4">
                 <h3 className="text-lg font-semibold text-mover-text">Planejar Entrega</h3>
                 <p className="text-mover-text-light text-sm">Pedido: {selectedOrder.description}</p>
@@ -138,7 +156,7 @@ export function Logistica() {
                   />
                 </div>
                 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-mover-text mb-1">Modalidade</label>
                     <select 
@@ -147,7 +165,7 @@ export function Logistica() {
                       className="w-full border border-mover-border rounded-md px-3 py-2 outline-none focus:border-mover-primary bg-white"
                     >
                       <option value="moto">Moto Entrega (99, Uber)</option>
-                      <option value="superfrete">Loggi, Jadlog, Sedex, Pac</option>
+                      <option value="super_frete">Loggi, Jadlog, Sedex, Pac</option>
                     </select>
                   </div>
                   <div>
@@ -181,7 +199,7 @@ export function Logistica() {
               </form>
             </div>
           ) : (
-            <div className="bg-white border border-dashed border-mover-border rounded-lg shadow-sm h-full flex items-center justify-center text-mover-text-light flex-col p-12 text-center">
+            <div className="glass-card border-dashed border-mover-border rounded-2xl h-full flex items-center justify-center text-mover-text-light flex-col p-12 text-center">
               <Truck size={48} className="mb-4 text-mover-border" />
               <p className="text-lg font-medium text-mover-text">Nenhum pedido selecionado</p>
               <p className="text-sm">Selecione um pedido pendente na lista ao lado para planejar e registrar sua entrega.</p>
