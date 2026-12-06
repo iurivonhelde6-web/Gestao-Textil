@@ -308,7 +308,7 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
             role="dialog"
             aria-modal="true"
             aria-labelledby="cash-receipt-title"
-            className="cash-receipt w-full max-w-md"
+            className="cash-receipt w-full max-w-xl"
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -319,7 +319,7 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
                 <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-mover-text-muted">
                   Comprovante de {selectedExpense ? 'saída' : 'entrada'}
                 </p>
-                <h2 id="cash-receipt-title" className="mt-1 text-xl font-semibold text-mover-text">
+                <h2 id="cash-receipt-title" className="mt-1 text-2xl font-semibold text-mover-text">
                   {selectedExpense?.description || selectedOrder?.description}
                 </h2>
               </div>
@@ -328,7 +328,7 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
               </button>
             </div>
 
-            <div className="cash-receipt-divider my-5" />
+            <div className="cash-receipt-divider my-6" />
 
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between gap-4">
@@ -381,16 +381,16 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
               ) : null}
             </dl>
 
-            <div className="cash-receipt-total mt-5 flex items-end justify-between gap-4">
+            <div className="cash-receipt-total mt-6 flex items-end justify-between gap-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-mover-secondary">
                 {selectedExpense ? 'Total da saída' : 'Recebido até agora'}
               </span>
-              <strong className={`text-2xl tabular-nums ${selectedExpense ? 'text-[#BC8F8F]' : 'text-mover-primary'}`}>
+              <strong className={`text-3xl tabular-nums ${selectedExpense ? 'text-[#BC8F8F]' : 'text-mover-primary'}`}>
                 {currency.format(selectedExpense?.amount ?? selectedOrder?.paidAmount ?? 0)}
               </strong>
             </div>
 
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-6 flex justify-end gap-2">
               {selectedExpense && <button type="button" onClick={() => startEditingExpense(selectedExpense)} className="inline-flex items-center gap-2 rounded-lg bg-mover-primary px-4 py-2 text-sm font-semibold text-white hover:bg-mover-primary-hover"><Pencil size={15} /> Editar saída</button>}
               {selectedOrder && <button type="button" onClick={() => startEditingOrder(selectedOrder)} className="inline-flex items-center gap-2 rounded-lg bg-mover-primary px-4 py-2 text-sm font-semibold text-white hover:bg-mover-primary-hover"><Pencil size={15} /> Editar entrada</button>}
             </div>
