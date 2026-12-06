@@ -1,14 +1,25 @@
 import { initialPayment, paymentLabels, type PaymentMode } from '../payment';
 import { useState } from 'react';
 import { useData } from '../context/DataContext';
-import { Pencil, X } from 'lucide-react';
+import { FileText, Pencil, X } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ExpenseCategory } from '../types';
+
+type MovementSelection = { type: 'saida' | 'entrada'; id: string };
+
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const categoryLabels: Record<ExpenseCategory, string> = {
+  tecido: 'Compra de tecidos',
+  costura: 'Materiais de costura',
+  frete: 'Frete e logística',
+  outros: 'Despesas diversas'
+};
 
 export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entradas' }) {
   const { expenses, orders, addExpense, addOrder, updateExpense, updateOrder, customers } = useData();
   const [activeTab, setActiveTab] = useState(initialTab);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedMovement, setSelectedMovement] = useState<MovementSelection | null>(null);
   
   // Saída form
   const [expenseForm, setExpenseForm] = useState({
@@ -28,14 +39,22 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
   });
 
   const [receivedAmount, setReceivedAmount] = useState('');
+  const selectedExpense = selectedMovement?.type === 'saida'
+    ? expenses.find(expense => expense.id === selectedMovement.id)
+    : undefined;
+  const selectedOrder = selectedMovement?.type === 'entrada'
+    ? orders.find(order => order.id === selectedMovement.id)
+    : undefined;
 
   const startEditingExpense = (expense: typeof expenses[number]) => {
+    setSelectedMovement(null);
     setActiveTab('saidas');
     setEditingId(expense.id);
     setExpenseForm({ description: expense.description, category: expense.category, amount: String(expense.amount), date: expense.date });
   };
 
   const startEditingOrder = (order: typeof orders[number]) => {
+    setSelectedMovement(null);
     setActiveTab('entradas');
     setEditingId(order.id);
     setOrderForm({ customerId: order.customerId, description: order.description, totalAmount: String(order.totalAmount), paymentMode: 'sinal', date: order.date });
@@ -205,7 +224,10 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
         <div className="lg:col-span-2">
            <div className="panel overflow-hidden h-full">
             <div className="p-4 border-b border-mover-border bg-mover-surface font-medium text-mover-text">
-              Histórico de {activeTab === 'saidas' ? 'Saídas' : 'Entradas (Sinal e Quitações)'}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>Histórico de {activeTab === 'saidas' ? 'Saídas' : 'Entradas (Sinal e Quitações)'}</span>
+                <span className="text-xs font-normal text-mover-text-light">Selecione um lançamento para abrir o comprovante</span>
+              </div>
             </div>
             <div className="overflow-x-auto px-4">
               <table className="w-full text-left text-xs whitespace-nowrap">
@@ -215,38 +237,40 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
                     <th className="py-3 font-normal">Descrição</th>
                     {activeTab === 'entradas' && <th className="py-3 font-normal">Situação</th>}
                     <th className="py-3 font-normal text-right">Valor Gasto/Recebido</th>
-                    <th className="py-3 font-normal text-right">Ação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-mover-bg">
                   {activeTab === 'saidas' ? (
                     expenses.length === 0 ? (
-                      <tr><td colSpan={4} className="px-6 py-8 text-center text-mover-text-light">Nenhuma saída registrada.</td></tr>
+                      <tr><td colSpan={3} className="px-6 py-8 text-center text-mover-text-light">Nenhuma saída registrada.</td></tr>
                     ) : (
                       expenses.map(e => (
                         <tr key={e.id} className="hover:bg-mover-bg/50">
                           <td className="py-3 text-mover-secondary">{format(parseISO(e.date), 'dd/MM/yyyy')}</td>
                           <td className="py-3">
+                            <button type="button" onClick={() => setSelectedMovement({ type: 'saida', id: e.id })} className="cash-entry-trigger" aria-label={`Ver comprovante da saída ${e.description}`}>
                             <span className="block font-medium text-mover-text">{e.description}</span>
-                            <span className="text-[10px] text-mover-text-muted uppercase tracking-wider">{e.category}</span>
+                            <span className="text-[10px] text-mover-text-muted uppercase tracking-wider">{categoryLabels[e.category]}</span>
+                            </button>
                           </td>
                           <td className="py-3 text-right font-medium text-[#BC8F8F]">
                             - R$ {e.amount.toFixed(2)}
                           </td>
-                          <td className="py-3 text-right"><button type="button" onClick={() => startEditingExpense(e)} className="inline-flex items-center gap-1 rounded px-2 py-1 text-mover-primary hover:bg-mover-bg" aria-label={`Editar saída ${e.description}`}><Pencil size={13} /> Editar</button></td>
                         </tr>
                       ))
                     )
                   ) : (
                     orders.length === 0 ? (
-                      <tr><td colSpan={5} className="px-6 py-8 text-center text-mover-text-light">Nenhuma entrada registrada.</td></tr>
+                      <tr><td colSpan={4} className="px-6 py-8 text-center text-mover-text-light">Nenhuma entrada registrada.</td></tr>
                     ) : (
                       orders.map(o => (
                         <tr key={o.id} className="hover:bg-mover-bg/50">
                           <td className="py-3 text-mover-secondary">{format(parseISO(o.date), 'dd/MM/yyyy')}</td>
                           <td className="py-3">
+                            <button type="button" onClick={() => setSelectedMovement({ type: 'entrada', id: o.id })} className="cash-entry-trigger" aria-label={`Ver comprovante da entrada ${o.description}`}>
                             <span className="block font-medium text-mover-text">{o.description}</span>
                             <span className="text-[10px] text-mover-text-muted uppercase tracking-wider">Total: R$ {o.totalAmount.toFixed(2)}</span>
+                            </button>
                           </td>
                           <td className="py-3">
                             {o.paidAmount >= o.totalAmount ? (
@@ -262,7 +286,6 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
                           <td className="py-3 text-right font-medium text-[#8D6E63]">
                             + R$ {o.paidAmount.toFixed(2)}
                           </td>
-                          <td className="py-3 text-right"><button type="button" onClick={() => startEditingOrder(o)} className="inline-flex items-center gap-1 rounded px-2 py-1 text-mover-primary hover:bg-mover-bg" aria-label={`Editar entrada ${o.description}`}><Pencil size={13} /> Editar</button></td>
                         </tr>
                       ))
                     )
@@ -273,6 +296,110 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
            </div>
         </div>
       </div>
+
+      {(selectedExpense || selectedOrder) && (
+        <div
+          className="cash-receipt-backdrop fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
+          role="presentation"
+          onClick={() => setSelectedMovement(null)}
+          onKeyDown={event => { if (event.key === 'Escape') setSelectedMovement(null); }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cash-receipt-title"
+            className="cash-receipt w-full max-w-md"
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="mb-3 inline-flex size-10 items-center justify-center rounded-xl bg-mover-surface text-mover-primary">
+                  <FileText size={19} />
+                </div>
+                <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-mover-text-muted">
+                  Comprovante de {selectedExpense ? 'saída' : 'entrada'}
+                </p>
+                <h2 id="cash-receipt-title" className="mt-1 text-xl font-semibold text-mover-text">
+                  {selectedExpense?.description || selectedOrder?.description}
+                </h2>
+              </div>
+              <button type="button" autoFocus onClick={() => setSelectedMovement(null)} aria-label="Fechar comprovante" className="rounded-full p-2 text-mover-text-light hover:bg-mover-surface hover:text-mover-text">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="cash-receipt-divider my-5" />
+
+            <dl className="space-y-3 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-mover-text-light">Data</dt>
+                <dd className="font-medium text-mover-text">
+                  {format(parseISO((selectedExpense || selectedOrder)!.date), 'dd/MM/yyyy')}
+                </dd>
+              </div>
+              {selectedExpense ? (
+                <>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-mover-text-light">Categoria</dt>
+                    <dd className="text-right font-medium text-mover-text">{categoryLabels[selectedExpense.category]}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-mover-text-light">Descrição</dt>
+                    <dd className="max-w-[65%] text-right font-medium text-mover-text">{selectedExpense.description}</dd>
+                  </div>
+                </>
+              ) : selectedOrder ? (
+                <>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-mover-text-light">Cliente</dt>
+                    <dd className="text-right font-medium text-mover-text">
+                      {customers.find(customer => customer.id === selectedOrder.customerId)?.name || 'Cliente não encontrado'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-mover-text-light">Situação</dt>
+                    <dd className="text-right font-medium text-mover-text">
+                      {selectedOrder.paidAmount >= selectedOrder.totalAmount
+                        ? 'Quitado'
+                        : selectedOrder.paidAmount > 0 ? 'Parcialmente pago' : 'Pendente'}
+                    </dd>
+                  </div>
+                  <div className="cash-receipt-divider border-dashed" />
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-mover-text-light">Valor total</dt>
+                    <dd className="font-medium text-mover-text">{currency.format(selectedOrder.totalAmount)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-mover-text-light">Valor recebido</dt>
+                    <dd className="font-medium text-mover-primary">{currency.format(selectedOrder.paidAmount)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-mover-text-light">Saldo pendente</dt>
+                    <dd className="font-medium text-mover-text">{currency.format(Math.max(0, selectedOrder.totalAmount - selectedOrder.paidAmount))}</dd>
+                  </div>
+                </>
+              ) : null}
+            </dl>
+
+            <div className="cash-receipt-total mt-5 flex items-end justify-between gap-4">
+              <span className="text-xs font-semibold uppercase tracking-wider text-mover-secondary">
+                {selectedExpense ? 'Total da saída' : 'Recebido até agora'}
+              </span>
+              <strong className={`text-2xl tabular-nums ${selectedExpense ? 'text-[#BC8F8F]' : 'text-mover-primary'}`}>
+                {currency.format(selectedExpense?.amount ?? selectedOrder?.paidAmount ?? 0)}
+              </strong>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              {selectedExpense && <button type="button" onClick={() => startEditingExpense(selectedExpense)} className="inline-flex items-center gap-2 rounded-lg bg-mover-primary px-4 py-2 text-sm font-semibold text-white hover:bg-mover-primary-hover"><Pencil size={15} /> Editar saída</button>}
+              {selectedOrder && <button type="button" onClick={() => startEditingOrder(selectedOrder)} className="inline-flex items-center gap-2 rounded-lg bg-mover-primary px-4 py-2 text-sm font-semibold text-white hover:bg-mover-primary-hover"><Pencil size={15} /> Editar entrada</button>}
+            </div>
+            <p className="mt-5 text-center text-[10px] uppercase tracking-[.16em] text-mover-text-muted">
+              Registro · {selectedMovement?.id.slice(-6).toUpperCase()}
+            </p>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
