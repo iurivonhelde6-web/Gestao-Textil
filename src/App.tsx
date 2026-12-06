@@ -3,14 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { DataProvider } from './context/DataContext';
 import { Layout } from './components/Layout';
-import { Dashboard } from './components/Dashboard';
-import { Clientes } from './components/Clientes';
-import { Caixa } from './components/Caixa';
-import { Producao } from './components/Producao';
-import { Logistica } from './components/Logistica';
+
+const Dashboard = lazy(() => import('./components/Dashboard').then(module => ({ default: module.Dashboard })));
+const Clientes = lazy(() => import('./components/Clientes').then(module => ({ default: module.Clientes })));
+const Caixa = lazy(() => import('./components/Caixa').then(module => ({ default: module.Caixa })));
+const Producao = lazy(() => import('./components/Producao').then(module => ({ default: module.Producao })));
+const Logistica = lazy(() => import('./components/Logistica').then(module => ({ default: module.Logistica })));
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -24,14 +25,16 @@ export default function App() {
   return (
     <DataProvider>
       <Layout activeTab={activeTab} setActiveTab={navigate}>
-        {activeTab === 'dashboard' && <Dashboard openCustomers={() => navigate('clientes')} openIncome={() => {
-          setCashTab('entradas');
-          setActiveTab('caixa');
-        }} />}
-        {activeTab === 'clientes' && <Clientes />}
-        {activeTab === 'caixa' && <Caixa initialTab={cashTab} />}
-        {activeTab === 'producao' && <Producao />}
-        {activeTab === 'logistica' && <Logistica />}
+        <Suspense fallback={<div className="panel animate-pulse p-8 text-center text-sm text-mover-secondary">Carregando seção…</div>}>
+          {activeTab === 'dashboard' && <Dashboard openCustomers={() => navigate('clientes')} openIncome={() => {
+            setCashTab('entradas');
+            setActiveTab('caixa');
+          }} />}
+          {activeTab === 'clientes' && <Clientes />}
+          {activeTab === 'caixa' && <Caixa initialTab={cashTab} />}
+          {activeTab === 'producao' && <Producao />}
+          {activeTab === 'logistica' && <Logistica />}
+        </Suspense>
       </Layout>
     </DataProvider>
   );

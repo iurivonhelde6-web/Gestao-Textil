@@ -32,10 +32,10 @@ export function Dashboard({ openCustomers, openIncome }: { openCustomers: () => 
     <div className="space-y-5">
       <section className="dashboard-hero">
         <div>
-          <p className="mb-2 text-sm font-medium text-emerald-100 first-letter:uppercase">
+          <p className="mb-2 text-[11px] font-semibold tracking-[.16em] uppercase text-emerald-100 first-letter:uppercase">
             {format(now, "EEEE, d 'de' MMMM", { locale: ptBR })}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Visão geral</h1>
+          <h1 className="dashboard-title text-4xl sm:text-5xl">Visão geral</h1>
           <p className="mt-2 text-sm text-emerald-50">
             {empty ? 'Seu painel está zerado. Cadastre um cliente para começar.' : 'Acompanhe seus pedidos e movimentações de caixa.'}
           </p>
@@ -52,7 +52,7 @@ export function Dashboard({ openCustomers, openIncome }: { openCustomers: () => 
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map(({ label, value, icon: Icon }) => (
-          <article key={label} className="panel min-w-0 p-4 sm:p-5">
+          <article key={label} className="panel interactive-surface min-w-0 p-4 sm:p-5">
             <div className="mb-3 flex items-center gap-2.5">
               <span className="stat-icon grid size-9 shrink-0 place-items-center rounded-xl text-mover-primary"><Icon size={18} /></span>
               <h2 className="text-sm font-medium text-mover-secondary">{label}</h2>

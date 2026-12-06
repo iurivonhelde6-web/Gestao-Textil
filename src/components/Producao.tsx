@@ -107,7 +107,7 @@ function KanbanColumn({ title, icon, count, children, colorClass, titleColor }: 
 
 function OrderCard({ order, customerName, actionLabel, onAction, buttonPrimary = false }: any) {
   return (
-    <div className="bg-white p-4 rounded-md border border-mover-border shadow-sm flex flex-col group">
+    <div className="panel interactive-surface p-4 rounded-2xl flex flex-col group">
       <div className="flex justify-between items-start mb-2">
         <span className="text-xs font-medium text-mover-text-light bg-mover-surface px-2 py-1 rounded">
           {order.date.split("-").reverse().join("/")}
