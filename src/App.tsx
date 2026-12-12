@@ -4,7 +4,7 @@
  */
 
 import { lazy, Suspense, useState } from 'react';
-import { DataProvider } from './context/DataContext';
+import { Access } from './components/Access';
 import { Layout } from './components/Layout';
 
 const Dashboard = lazy(() => import('./components/Dashboard').then(module => ({ default: module.Dashboard })));
@@ -23,7 +23,7 @@ export default function App() {
   };
 
   return (
-    <DataProvider>
+    <Access>
       <Layout activeTab={activeTab} setActiveTab={navigate}>
         <Suspense fallback={<div className="panel animate-pulse p-8 text-center text-sm text-mover-secondary">Carregando seção…</div>}>
           {activeTab === 'dashboard' && <Dashboard openCustomers={() => navigate('clientes')} openIncome={() => {
@@ -36,6 +36,7 @@ export default function App() {
           {activeTab === 'logistica' && <Logistica />}
         </Suspense>
       </Layout>
-    </DataProvider>
+    </Access>
   );
 }
+

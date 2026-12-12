@@ -8,7 +8,7 @@ const input = 'w-full rounded-lg border p-2';
 const button = 'rounded-lg bg-mover-primary px-4 py-2 text-white';
 
 export function Central() {
-  const { customers, orders, importMessage, registerPix } = useData();
+  const { cloud, messages, review, busy, customers, orders, importMessage, registerPix } = useData();
   const [text, setText] = useState('');
   const [notice, setNotice] = useState('');
   const preview = parseSheet(text);
@@ -20,16 +20,31 @@ export function Central() {
     try {
       action(key => String(fields.get(key) || ''));
       form.reset();
-      setNotice('Registro salvo neste navegador.');
+      setNotice(cloud ? 'Alteração preparada. Confira o estado da sincronização.' : 'Registro salvo neste navegador.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Falha ao salvar.');
     }
   }
   return <details className="rounded-xl border bg-white p-4 text-mover-text">
-    <summary className="cursor-pointer font-semibold">Central WhatsApp · {pending.length} em aberto
+    <summary className="cursor-pointer font-semibold">Central WhatsApp {cloud && `· ${messages.length} para revisar`} · {pending.length} em aberto
       {due.length > 0 && <span className="text-red-700"> · {due.length} com entrega hoje ou atrasada</span>}
     </summary>
-    <p className="my-3 text-sm">Teste local com dados fictícios. Cole a ficha completa para criar um pedido ou apenas o cadastro. Nenhuma mensagem será enviada.</p>
+    <p className="my-3 text-sm">{cloud ? 'Homologação com dados fictícios.' : 'Teste local com dados fictícios.'} Cole a ficha completa para criar um pedido ou apenas o cadastro. Nenhuma mensagem será enviada.</p>
+    {messages.map(m => <details key={m.message_id} className="mb-3 rounded-lg border p-3">
+      <summary className="cursor-pointer">{m.outgoing ? 'Pedido da equipe' : 'Cadastro recebido'} · {m.contact} · {new Date(m.received_at).toLocaleString('pt-BR')}</summary>
+      <pre className="my-3 whitespace-pre-wrap break-words font-sans">{m.body}</pre>
+      <div className="flex flex-wrap gap-3">
+        <button disabled={busy} className={button} onClick={() => {
+          try {
+            review(m,true);
+            setNotice('Ficha preparada sem lançamento financeiro.');
+          } catch (e) { setNotice(e instanceof Error ? e.message : 'Confira a ficha.'); }
+        }}>Importar ficha</button>
+        <button disabled={busy} onClick={() => {
+          if (confirm('Retirar esta mensagem da fila sem criar cadastro ou pedido?')) review(m,false);
+        }}>Arquivar</button>
+      </div>
+    </details>)}
     <form className="grid gap-3" onSubmit={e => {
       e.preventDefault();
       run(e.currentTarget, get => {
