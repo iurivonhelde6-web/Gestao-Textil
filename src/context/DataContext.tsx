@@ -13,7 +13,6 @@ interface DataContextType {
   revision?: number;
   sync: () => Promise<void>;
   migrate: (data:DataState) => void;
-  exit?: () => void;
   messages: Message[];
   review: (m:Message, accept:boolean) => void;
   importMessage: (text: string, phone: string, date: string, delivery: string) => void;
@@ -51,7 +50,7 @@ function loadData() {
   }
 }
 
-export function DataProvider({ children, session, exit }: { children: ReactNode; session?: Session; exit?: () => void }) {
+export function DataProvider({ children, session }: { children: ReactNode; session?: Session }) {
   const [remote,setRemote] = useState(session);
   const [state,setData] = useState(() => session?.data ?? loadData());
   const current = useRef(state);
@@ -87,7 +86,7 @@ export function DataProvider({ children, session, exit }: { children: ReactNode;
         setRemote({...remote, revision, data:state, messages:remote.messages.filter(m => !processed.includes(m.message_id))});
         setProcessed(ids => ids.filter(id => !processed.includes(id)));
       } else {
-        const next = await loadSession(remote.token);
+        const next = await loadSession(remote.pair);
         if (current.current === state) {
           current.current = next.data;
           setData(next.data);
@@ -210,7 +209,7 @@ export function DataProvider({ children, session, exit }: { children: ReactNode;
   return (
     <DataContext.Provider value={{
       customers, expenses, orders, resetData,
-      cloud:Boolean(remote), dirty, busy, failure, revision:remote?.revision, sync, exit, migrate, review,
+      cloud:Boolean(remote), dirty, busy, failure, revision:remote?.revision, sync, migrate, review,
       messages:remote?.messages.filter(m => !processed.includes(m.message_id)) ?? [],
       importMessage: (...args) => saveData(importSheet(latest(), ...args)),
       registerPix: (...args) => saveData(confirmPix(latest(), ...args)),

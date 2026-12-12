@@ -1,31 +1,43 @@
-import { useState, type ReactNode } from 'react';
-import { enabled, login, logout, type Session } from '../cloud';
+import { useEffect, useState, type ReactNode } from 'react';
+import { loadSession, type Session } from '../cloud';
+import { device, fingerprint } from '../device';
 import { DataProvider } from '../context/DataContext';
 
 export function Access({children}: {children:ReactNode}) {
   const [session,setSession] = useState<Session>();
+  const [code,setCode] = useState('');
   const [error,setError] = useState('');
-  const [busy,setBusy] = useState(false);
-  if (!enabled) return <DataProvider>{children}</DataProvider>;
-  if (session) return <DataProvider session={session} exit={() => {
-    void logout(session.token);
-    setSession(undefined);
-  }}>{children}</DataProvider>;
+  useEffect(() => {
+    let active = true;
+    async function open() {
+      try {
+        const pair = await device();
+        if (!active) return;
+        const id = await fingerprint(pair);
+        if (!active) return;
+        setCode(id);
+        const next = await loadSession(pair);
+        if (active) setSession(next);
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : 'Falha ao verificar o dispositivo.');
+      }
+    }
+    void open();
+    return () => { active = false; };
+  },[]);
+  if (session) return <DataProvider session={session}>{children}</DataProvider>;
   return <main className="min-h-dvh grid place-items-center bg-mover-bg p-5">
-    <form className="panel w-full max-w-sm grid gap-4 p-7" onSubmit={async event => {
-      event.preventDefault();
-      const fields = new FormData(event.currentTarget);
-      setBusy(true);
-      setError('');
-      try { setSession(await login(String(fields.get('email')), String(fields.get('password')))); }
-      catch (e) { setError(e instanceof Error ? e.message : 'Falha ao entrar.'); }
-      finally { setBusy(false); }
-    }}>
-      <h1 className="text-2xl font-bold">MOVER · Acesso da equipe</h1>
-      <label>E-mail<input className="w-full rounded-lg border p-2" name="email" type="email" autoComplete="username" required/></label>
-      <label>Senha<input className="w-full rounded-lg border p-2" name="password" type="password" autoComplete="current-password" required/></label>
-      {error && <p role="alert">{error}</p>}
-      <button disabled={busy} className="rounded-lg bg-mover-primary p-3 text-white">{busy ? 'Entrando…' : 'Entrar'}</button>
-    </form>
+    <section className="panel w-full max-w-lg grid gap-4 p-7">
+      <h1 className="text-2xl font-bold">MOVER · Acesso privado</h1>
+      {!error ? <p>Verificando este navegador…</p> : <>
+        <p role="alert">{error}</p>
+        {code && <>
+          <p>Na primeira configuração, autorize somente o código exibido no seu próprio navegador pelo SQL Editor do Supabase.</p>
+          <code className="break-all rounded-lg bg-gray-100 p-3 select-all">{code}</code>
+          <button className="underline" onClick={() => navigator.clipboard.writeText(code)}>Copiar código</button>
+        </>}
+        <button className="rounded-lg bg-mover-primary p-3 text-white" onClick={() => location.reload()}>Verificar novamente</button>
+      </>}
+    </section>
   </main>;
 }

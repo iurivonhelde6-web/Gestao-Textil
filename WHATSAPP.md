@@ -1,6 +1,21 @@
 # Central WhatsApp em desenvolvimento
 
-Use um perfil de navegador isolado e dados fictícios. Sem configuração de nuvem, a Central escreve no mesmo localStorage do Caixa. O modo compartilhado requer login. Nenhum modo confirma pagamentos por imagem.
+## Acesso por um navegador
+
+Use dados fictícios em homologação. A versão privada exige a API da Vercel. O Vite isolado não serve /api/device. Não há login nem caminho alternativo para o painel local.
+
+1. Se já aplicou as duas primeiras migrações, execute somente 202612120003_device.sql uma vez no SQL Editor. A versão nova desativa as funções de login antigas sem excluir registros.
+2. Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY apenas no servidor da Vercel e em ambiente confiável. Nunca use VITE_ para segredos. Use projeto separado para testes. Não exponha credenciais de produção a previews. Para o webhook, veja a seção abaixo.
+3. Abra o endereço HTTPS estável no seu navegador normal. Copie o código de 64 caracteres do seu próprio navegador. Substitua CODIGO abaixo e execute no SQL Editor do projeto correto.
+
+    insert into public.mover_device(fingerprint) values ('CODIGO');
+
+4. Clique em Verificar novamente. Os próximos acessos nesse perfil e endereço abrem diretamente. Confira se outro perfil fica bloqueado. A chave privada fica no IndexedDB e não é exportável pela API. Quem usar seu perfil desbloqueado também acessa os dados. Não compartilhe o perfil.
+5. Para revogar, execute no SQL Editor a instrução abaixo. O bloqueio afeta as próximas operações remotas. Não apaga informações já exibidas, backups ou dados locais.
+
+    delete from public.mover_device where singleton;
+
+Ao trocar de endereço, navegador ou perfil ou limpar os dados do site, revogue a chave antiga e autorize o novo código. Evite abas anônimas. Mantenha o relógio sincronizado.
 
 Em Caixa, abra Central WhatsApp. Cole a ficha abaixo, informe um telefone fictício com DDD e a data de entrega. Revise o resumo antes de importar.
 
@@ -21,29 +36,9 @@ A tabela restrita recebe textos de fichas e IDs de imagens e PDFs, inclusive de 
 
 Execute npm test, npm run lint e npm run build.
 
-## Base compartilhada de homologação
+## Migração
 
-Use um projeto por empresa. Desative inscrições públicas e crie os operadores no Supabase Auth por convite. Para cada operador, execute no editor SQL com o UUID correto.
-
-    insert into public.mover_operators(user_id) values ('UUID_DO_OPERADOR');
-
-Todos os autorizados têm o mesmo nível de edição. Para revogar acesso às operações remotas, remova a linha correspondente em mover_operators. O navegador mantém a sessão em memória até sair ou recarregar. Quando o token expirar, exporte pendências e entre novamente. A saída não apaga os dados locais anteriores.
-
-Configure estas variáveis no build de homologação e recompile.
-
-    VITE_MOVER_CLOUD=true
-    VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
-    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-
-Use o mesmo projeto do webhook. A presença de qualquer uma das duas variáveis do Supabase também ativa a tela de acesso. Não use chaves secretas no frontend.
-
-## Ensaio de migração
-
-1. Antes de ativar a nuvem, exporte pelo botão Baixar backup na versão local, na mesma origem e perfil onde os dados foram criados. Uma URL de preview não enxerga os registros de produção. Proteja o JSON porque contém dados pessoais e financeiros em texto aberto.
-2. Compare os arquivos de todos os dispositivos e escolha uma base consolidada. A importação não mescla arquivos. Não apague as cópias originais.
-3. Entre no ambiente de teste ainda vazio. Antes de editar registros ou arquivar mensagens, escolha Importar backup, confira as contagens e confirme. Aguarde a versão 1. A importação inicial fica bloqueada após a primeira gravação.
-4. Entre em outro navegador e confira clientes, pedidos, caixa e Pix. Use Atualizar dados e mensagens para buscar alterações e até 50 fichas de texto. Em Caixa, abra Central WhatsApp para importar ou arquivar. Os anexos não são exibidos. A operação de revisão e a versão do caixa são salvas juntas.
-5. Cada gravação cria uma cópia JSONB integral. Esta estratégia é para homologação com poucos registros. Antes de escalar, definir retenção, separar tabelas por entidade e restringir gravações financeiras por função. Se houver conflito, baixe um backup das alterações pendentes, recarregue e reconcilie manualmente com a versão atual. Nunca confirme um Pix duas vezes.
+Antes da primeira gravação, na origem e no perfil dos dados antigos, use Exportar dados antigos deste navegador. Outra URL não vê o armazenamento da produção. Proteja o JSON. Confira as quantidades antes de importar em uma base vazia. Preserve os originais. A importação não combina backups. O botão Baixar backup exporta o painel atual. A gravação mantém versões integrais para homologação. Defina retenção antes de usar dados reais.
 
 ## Teste isolado do banco
 
