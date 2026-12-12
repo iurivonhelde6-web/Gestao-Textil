@@ -17,9 +17,11 @@ export function Dashboard({ openCustomers, openIncome }: { openCustomers: () => 
   const inWeek = (date: string) => isWithinInterval(parseISO(date), { start, end });
   const weeklyExpenses = expenses.filter(expense => inWeek(expense.date));
   const weeklyOrders = orders.filter(order => inWeek(order.date));
-  const weeklyPaid = weeklyOrders.reduce((sum, order) => sum + order.paidAmount, 0);
+  const weeklyPaid = orders.reduce((sum, o) => sum + (o.receipts
+    ? o.receipts.filter(r => inWeek(r.date)).reduce((total, r) => total + r.amount, 0) / 100
+    : inWeek(o.date) ? o.paidAmount : 0), 0);
   const weeklySpent = weeklyExpenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const hasWeeklyActivity = weeklyOrders.length > 0 || weeklyExpenses.length > 0;
+  const hasWeeklyActivity = weeklyPaid > 0 || weeklyOrders.length > 0 || weeklyExpenses.length > 0;
   const empty = customers.length + orders.length + expenses.length === 0;
   const stats = [
     { label: 'Total em pedidos', value: revenue, icon: ClipboardList },
@@ -106,3 +108,4 @@ export function Dashboard({ openCustomers, openIncome }: { openCustomers: () => 
     </div>
   );
 }
+

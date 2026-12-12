@@ -1,3 +1,4 @@
+import { Central } from "./Central";
 import { initialPayment, paymentLabels, type PaymentMode } from '../payment';
 import { useState } from 'react';
 import { useData } from '../context/DataContext';
@@ -111,6 +112,7 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
 
   return (
     <div className="space-y-6">
+      <Central />
       <div className="flex space-x-1 border-b border-mover-border pb-px">
         <button
           onClick={() => { if (activeTab !== 'saidas') cancelEditing(); setActiveTab('saidas'); }}
@@ -392,7 +394,7 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
 
             <div className="mt-6 flex justify-end gap-2">
               {selectedExpense && <button type="button" onClick={() => startEditingExpense(selectedExpense)} className="inline-flex items-center gap-2 rounded-lg bg-mover-primary px-4 py-2 text-sm font-semibold text-white hover:bg-mover-primary-hover"><Pencil size={15} /> Editar saída</button>}
-              {selectedOrder && <button type="button" onClick={() => startEditingOrder(selectedOrder)} className="inline-flex items-center gap-2 rounded-lg bg-mover-primary px-4 py-2 text-sm font-semibold text-white hover:bg-mover-primary-hover"><Pencil size={15} /> Editar entrada</button>}
+              {selectedOrder && !selectedOrder.sheetKey && <button type="button" onClick={() => startEditingOrder(selectedOrder)} className="inline-flex items-center gap-2 rounded-lg bg-mover-primary px-4 py-2 text-sm font-semibold text-white hover:bg-mover-primary-hover"><Pencil size={15} /> Editar entrada</button>}
             </div>
             <p className="mt-5 text-center text-[10px] uppercase tracking-[.16em] text-mover-text-muted">
               Registro · {selectedMovement?.id.slice(-6).toUpperCase()}
@@ -403,3 +405,4 @@ export function Caixa({ initialTab = 'saidas' }: { initialTab?: 'saidas' | 'entr
     </div>
   );
 }
+

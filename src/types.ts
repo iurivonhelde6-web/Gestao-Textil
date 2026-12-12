@@ -19,6 +19,9 @@ export interface Expense {
 }
 
 export interface Order {
+  sheetKey?: string;
+  delivery?: string;
+  receipts?: { ref: string; amount: number; date: string }[];
   id: string;
   customerId: string;
   description: string;
@@ -36,3 +39,4 @@ export interface DataState {
   expenses: Expense[];
   orders: Order[];
 }
+

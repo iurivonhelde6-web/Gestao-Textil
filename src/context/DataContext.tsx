@@ -1,8 +1,11 @@
+import { confirmPix, importSheet } from "../whatsapp";
 import { createContext, useContext, ReactNode, useEffect, useState } from 'react';
 import { dataKey, emptyData, readData, writeData } from './storage';
 import { Customer, Expense, Order, DataState, OrderStatus, DeliveryModality } from '../types';
 
 interface DataContextType {
+  importMessage: (text: string, phone: string, date: string, delivery: string) => void;
+  registerPix: (id: string, value: string, ref: string, date: string) => void;
   customers: Customer[];
   expenses: Expense[];
   orders: Order[];
@@ -107,8 +110,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const updateOrderStatus = (id: string, status: OrderStatus) => {
     updateCollection('orders', prev => prev.map(o => {
       if (o.id === id) {
-        const paidAmount = status === 'entregue' ? o.totalAmount : o.paidAmount;
-        return { ...o, status, paidAmount };
+        return { ...o, status };
       }
       return o;
     }));
@@ -133,6 +135,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   return (
     <DataContext.Provider value={{
       customers, expenses, orders, resetData,
+      importMessage: (...args) => saveData(importSheet(readData(window.localStorage), ...args)),
+      registerPix: (...args) => saveData(confirmPix(readData(window.localStorage), ...args)),
       addCustomer, updateCustomer, deleteCustomer,
       addExpense, updateExpense, deleteExpense,
       addOrder, updateOrder, deleteOrder, updateOrderStatus, setOrderDelivery
@@ -149,3 +153,4 @@ export function useData() {
   }
   return context;
 }
+
