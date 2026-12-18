@@ -18,13 +18,33 @@ export function parseSheet(text: string) {
   const address = [/^endere[cç]o\s*:/i, /^bairro\s*:/i, /^cidade\s*:/i, /^uf[^:]*:/i, /^cep\s*:/i]
     .map(field).filter(Boolean).join(', ');
   const model = field(/^modelo\s*:/i);
-  const details = lines.filter(s => /^(?:vestido|saruel|cor|tamanhos|infantil|infanto|adulto)\s*[^:]*:|^(?:\d+\s*anos?|[PMGEXU]+)\s*[-–:]\s*\d+$/i.test(s));
+  const hasValue = (s: string) => s.slice(s.indexOf(':') + 1).trim() !== '';
+  const details = lines.filter(s => /^(?:vestido|saruel|cor|tamanhos|infantil|infanto|adulto)\s*[^:]*:|^(?:\d+\s*anos?|[PMGEXU]+)\s*[-–:]\s*\d+$/i.test(s) && hasValue(s));
   const deadline = lines.find(s => /^confec[çc][ãa]o/i.test(s));
-  const totals = lines.filter(s => /^(valor\s+)?total\s*:/i.test(s));
-  const amount = totals.length === 1
-    ? totals[0].split(':')[1].trim().match(/^(?:R\$\s*)?[\d.,]+(?=\s|\(|$)/i)?.[0] : '';
-  return { name, address, model, description: [model, ...details, deadline].filter(Boolean).join(' · '),
-    total: cents(amount || '') };
+  const shipping = lines.find(s => /^envio\s*:/i.test(s));
+  const urgent = lines.some(s => /^(?:mega\s+)?urgente\b/i.test(s)) ? 'URGENTE' : '';
+  // Tamanhos por pessoa ("Maria: P", "Ana: 12 anos") logo abaixo de "Tamanhos:" ou "Medidas:".
+  const sizeToken = /^(?:\d{1,2}\s*anos?|[PMG]{1,2}|E?XG|EG|EXG|PLUS|U)$/i;
+  const people: string[] = [];
+  let inSizes = false;
+  for (const s of lines) {
+    if (/^(?:tamanhos?|medidas?)\s*:/i.test(s)) { inSizes = true; continue; }
+    if (!s) { inSizes = false; continue; }
+    const m = inSizes && s.match(/^([^:]{1,40}?)\s*:\s*(.+)$/);
+    if (m && sizeToken.test(m[2].trim())) people.push(m[1].trim() + ' ' + m[2].trim());
+  }
+  const sizes = people.length ? 'Tamanhos: ' + people.join(', ') : '';
+  // Linha de total: "Total: 800,00", "Total R$ 800,00", "Total COM TAXA DE URGÊNCIA : 800,00 PAGO PIX"...
+  const totals = lines.filter(s => /^(?:valor\s+)?total\b/i.test(s)
+    && !/\b(?:pe[çc]as?|itens?|qtd|quantidade|unidades?)\b/i.test(s.split(/\d/)[0]));
+  // Só no total da ficha: "1020.00" (ponto decimal) vira "1020,00". cents() continua estrito para valores de Pix.
+  const amounts = totals.map(s => cents((s.replace(/^(?:valor\s+)?total\b[^\d]*/i, '').match(/^\d[\d.,]*/)?.[0] ?? '')
+    .replace(/[.,]+$/, '').replace(/^(\d+)\.(\d{2})$/, '$1,$2')));
+  const distinct = [...new Set(amounts)];
+  const total = amounts.length && amounts.every(Boolean) && distinct.length === 1 ? distinct[0] : 0;
+  const description = [model, ...details, sizes, urgent, deadline, shipping]
+    .filter(Boolean).map(s => s!.replace(/\s+/g, ' ')).join(' · ');
+  return { name, address, model, description, total };
 }
 
 const phone = (s: string) => s.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
