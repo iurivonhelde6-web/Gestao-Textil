@@ -1,3 +1,5 @@
+import { SyncBar } from "./SyncBar";
+import { useData } from "../context/DataContext";
 import { ResetData } from './ResetData';
 import { useState } from 'react';
 import { LayoutDashboard, Users, Calculator, Scissors, Truck, Menu, X, Layers3 } from 'lucide-react';
@@ -15,6 +17,7 @@ interface LayoutProps {
 }
 
 export function Layout({ children, activeTab, setActiveTab }: LayoutProps) {
+  const { cloud } = useData();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navItems = [
@@ -94,9 +97,10 @@ export function Layout({ children, activeTab, setActiveTab }: LayoutProps) {
             <span className="truncate text-sm font-semibold">{navItems.find(item => item.id === activeTab)?.label}</span>
           </div>
           <div className="shrink-0">
-            <ResetData onReset={() => setActiveTab('dashboard')} />
+            {!cloud && <ResetData onReset={() => setActiveTab('dashboard')} />}
           </div>
         </header>
+        <SyncBar />
         
         <div className="p-4 sm:p-6 lg:p-8">
           <div key={activeTab} className="workspace-page max-w-7xl mx-auto">
@@ -107,3 +111,4 @@ export function Layout({ children, activeTab, setActiveTab }: LayoutProps) {
     </div>
   );
 }
+

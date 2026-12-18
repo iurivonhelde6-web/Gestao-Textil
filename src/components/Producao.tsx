@@ -1,3 +1,4 @@
+import { released } from "../whatsapp";
 import { useState } from 'react';
 import { useData } from '../context/DataContext';
 import { CheckCircle2, Scissors, ArrowRight, Package } from 'lucide-react';
@@ -7,7 +8,7 @@ export function Producao() {
   const { orders, updateOrderStatus, customers } = useData();
   const [finishedAlert, setFinishedAlert] = useState<string | null>(null);
 
-  const prodOrders = orders.filter(o => o.status === 'corte' || o.status === 'costura');
+  const prodOrders = orders.filter(released).filter(o => o.status === 'corte' || o.status === 'costura');
 
   const moveOrder = (id: string, currentStatus: OrderStatus) => {
     let nextStatus: OrderStatus = 'costura';
@@ -131,3 +132,4 @@ function OrderCard({ order, customerName, actionLabel, onAction, buttonPrimary =
     </div>
   );
 }
+
