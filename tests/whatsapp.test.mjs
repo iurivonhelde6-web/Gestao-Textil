@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { importSheet, confirmPix, released, cents } from '../src/whatsapp.ts';
-import { signed, extract } from '../api/whatsapp.ts';
+import { signed, extract, tokenOk, minimize } from '../api/whatsapp.ts';
 
 const form = 'Nome completo: Cliente Teste\nEndereço: Rua Exemplo 1\nCidade: Rio';
 const sheet = form + '\nModelo: LEVEZA + SARUEL\n10 anos- 4\nPP - 3\nTotal : 1.020,00 (PAGO PIX) ✅';
@@ -55,4 +55,29 @@ test('filtra conversa comum e separa remetente e destinatário', () => {
   ]}]};
   assert.deepEqual(extract(payload,'1').map(r=>r.message_id),['b','c','d']);
   assert.deepEqual(extract(payload,'3'),[]);
+});
+
+test('token do provedor: exige segredo forte e compara sem vazar', () => {
+  const secret = 'x'.repeat(32);
+  assert.ok(tokenOk(secret, secret));
+  assert.ok(!tokenOk('y'.repeat(32), secret));
+  assert.ok(!tokenOk(undefined, secret));
+  assert.ok(!tokenOk(secret, undefined));
+  assert.ok(!tokenOk('curto', 'curto'), 'segredo curto nunca vale');
+});
+test('minimização remove CPF e preserva telefone e CEP', () => {
+  const out = minimize('Nome completo: A\nCPF:70860358151\ncpf 123.456.789-09\nObs 987.654.321-00 ok\nWhatsApp: 61981022138\nCEP: 72879274');
+  assert.doesNotMatch(out, /70860358151|123\.456\.789-09|987\.654\.321-00/);
+  assert.match(out, /Obs \[removido\] ok/);
+  assert.match(out, /61981022138/);
+  assert.match(out, /72879274/);
+});
+test('extract grava a ficha sem CPF e reconhece a linha pelo número exibido', () => {
+  const payload = {entry:[{changes:[{field:'messages',value:{
+    metadata:{display_phone_number:'55 21 96995-7346'},
+    messages:[{from:'2',id:'a',type:'text',text:{body:'Nome completo: A\nCPF:70860358151\nEndereço: R 1'}}]}}]}]};
+  const rows = extract(payload, '5521969957346');
+  assert.equal(rows.length, 1);
+  assert.doesNotMatch(rows[0].body, /70860358151/);
+  assert.deepEqual(extract(payload, '5521900000000'), []);
 });
