@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { importSheet, confirmPix, released, cents } from '../src/whatsapp.ts';
+import { importSheet, confirmPix, released, cents, parseSheet } from '../src/whatsapp.ts';
 import { signed, extract } from '../api/whatsapp.ts';
 
 const form = 'Nome completo: Cliente Teste\nEndereço: Rua Exemplo 1\nCidade: Rio';
@@ -55,4 +55,64 @@ test('filtra conversa comum e separa remetente e destinatário', () => {
   ]}]};
   assert.deepEqual(extract(payload,'1').map(r=>r.message_id),['b','c','d']);
   assert.deepEqual(extract(payload,'3'),[]);
+});
+
+const real = `Nome completo: Cliente Exemplo
+Endereço: Rua Exemplo 1
+Bairro: Centro
+Cidade: Cidade Exemplo
+CEP: 00000000
+UF ( estado): Goiás
+
+CPF:00000000000
+Instagram do Ministério e/ou Igreja:@exemplo
+————-
+MEGA URGENTE
+Modelo: DRACMA 
+•cor:  NUDE 
+
+Tamanhos:
+Medidas:
+Maria Alice:12 anos
+Yasmin: P
+Rebeca : M
+Karina: pp 
+
+Total COM TAXA DE URGÊNCIA : 800,00 PAGO PIX 
+* Favor conferir tamanhos e cor com calma, pois não fazemos trocas posteriormente.
+Confecção até dia 18.12
+ENVIO: SEDEX : 78,16 PAGO Pix
+esse é o pedido`;
+
+test('lê a ficha real: total com texto antes dos dois pontos, tamanhos por pessoa, urgência e envio', () => {
+  const sheet = parseSheet(real);
+  assert.equal(sheet.total, 80000);
+  assert.equal(sheet.model, 'DRACMA');
+  assert.match(sheet.description, /Tamanhos: Maria Alice 12 anos, Yasmin P, Rebeca M, Karina pp/);
+  assert.match(sheet.description, /URGENTE/);
+  assert.match(sheet.description, /cor: NUDE/);
+  assert.match(sheet.description, /Confecção até dia 18\.12/);
+  assert.match(sheet.description, /ENVIO: SEDEX : 78,16 PAGO Pix/);
+  assert.doesNotMatch(sheet.description, /00000000000|@exemplo/);
+  assert.doesNotMatch(sheet.description, /Tamanhos: ·|Medidas/);
+  const imported = importSheet({customers:[],expenses:[],orders:[]}, real, '61981022138', '2026-12-18', '');
+  assert.equal(imported.orders.length, 1);
+  assert.equal(imported.orders[0].totalAmount, 800);
+  assert.equal(imported.orders[0].paidAmount, 0);
+});
+
+test('aceita variações do total e recusa ambiguidade', () => {
+  const base = 'Nome completo: A B\nEndereço: Rua 1\nModelo: X\n';
+  const total = line => parseSheet(base + line).total;
+  for (const line of ['Total: 1.020,00', 'Total: R$ 1.020,00', 'Total: 1020.00', 'Total R$ 1.020,00',
+    'Total: 1.020,00✅', 'Total: R$1.020,00', 'TOTAL: R$ 1020,00 PIX', 'Valor total: 1020',
+    'Total COM TAXA DE URGÊNCIA : 1.020,00 PAGO PIX', 'Total: 1.020,00.'])
+    assert.equal(total(line), 102000, line);
+  assert.equal(total('Total: 1.020,00\nValor total: 1.020,00'), 102000);
+  assert.equal(total('Total: 500,00\nTotal: 600,00'), 0);
+  assert.equal(total('Total: abc'), 0);
+  assert.equal(total('Total de peças: 3'), 0);
+  assert.equal(total('Valor: 1.020,00'), 0);
+  assert.equal(cents('1020.00'), 0); // valores de Pix continuam estritos
+  assert.equal(cents('1.020'), 102000);
 });
