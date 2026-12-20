@@ -30,7 +30,7 @@ O saldo inicial é R$ 1.020. Simule um crédito de R$ 510 com referência TESTE1
 
 ## Recepção em homologação
 
-Em projeto Supabase descartável, aplique as migrações de supabase/migrations em ordem numérica, uma vez cada. Configure somente no servidor de homologação WA_VERIFY_TOKEN, WA_PHONE_ID, META_APP_SECRET, SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY. Nunca use prefixo VITE_ nessas variáveis. Sem configuração, /api/whatsapp retorna 503. Teste a validação GET e os eventos messages e smb_message_echoes com número de teste elegível. Valide celular e Web separadamente. Nenhuma resposta é enviada às conversas.
+Em projeto Supabase descartável, aplique as migrações de supabase/migrations em ordem numérica, uma vez cada. Configure somente no servidor de homologação WA_VERIFY_TOKEN, WA_PHONE_ID, META_APP_SECRET, SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY. Nunca use prefixo VITE_ nessas variáveis. Sem configuração, /api/whatsapp retorna 503. Teste a validação GET e os eventos messages e smb_message_echoes com número de teste elegível. Valide celular e Web separadamente. Nenhuma resposta é enviada, salvo com WA_AUTO_ORDERS=1 (seção abaixo).
 
 A tabela restrita recebe textos de fichas e IDs de imagens e PDFs, inclusive de anexos que podem não ser comprovantes. Antes de conectar dados reais, implementar minimização e expiração dos dados, revisão de anexos, conciliação transacional por pagamento e testar a migração com backup por navegador. Não há acesso ao Nubank. O teste de assinatura usa eventos simulados.
 
@@ -47,3 +47,17 @@ Execute a partir da raiz. O teste usa PostgreSQL embarcado, com identidades simu
     npm install --prefix /tmp/mover-db-test @electric-sql/pglite@0.6.3
     cp scripts/check-db.mjs /tmp/mover-db-test/
     node /tmp/mover-db-test/check-db.mjs
+
+## Pedido automático e confirmação
+
+Desenho em `docs/superpowers/specs/2026-12-20-whatsapp-pedido-automatico-design.md`.
+
+1. Aplique `supabase/migrations/202612200001_wa_auto_orders.sql` uma vez (depois das três anteriores).
+2. Na Vercel (Production, só servidor) crie `WA_ACCESS_TOKEN` (token permanente do usuário do sistema da Meta, com permissão `whatsapp_business_messaging`). Teste primeiro em Preview com número de teste.
+3. Ligue `WA_AUTO_ORDERS=1`. Para desligar, remova a variável: o webhook volta a só gravar.
+4. Fluxo: o cliente envia a ficha; você responde pelo WhatsApp Business com "Modelo:" e "Total:". Com as duas mensagens (em qualquer ordem, até 7 dias) o pedido nasce em Corte, sem pagamento registrado, e o cliente recebe a confirmação com o sinal de 50%.
+5. Sem par, ficha repetida, nome diferente, cadastro conflitante ou texto ilegível: nada é criado; as mensagens ficam na Central para importação manual.
+6. Um pedido automático cria uma nova revisão. Se a Central estiver aberta com alterações não salvas, o próximo salvamento mostra o aviso de outra gravação: recarregue.
+7. A confirmação é reenviada no próximo evento do webhook se o envio falhar.
+
+Os testes do banco rodam com `npm test` (PGlite).
