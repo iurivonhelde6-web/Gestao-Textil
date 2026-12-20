@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classify, waPhone } from '../src/waClassify.ts';
-import { extract } from '../api/whatsapp.ts';
+import { extract } from '../server/whatsapp.ts';
 
 const form = 'Nome completo: Cliente Teste\nEndereço: Rua Exemplo 1\nCidade: Rio';
 const sheet = form + '\nModelo: LEVEZA + SARUEL\nPP - 3\nTotal: 1.020,00 (PAGO PIX)';
