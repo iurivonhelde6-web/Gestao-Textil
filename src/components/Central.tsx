@@ -29,9 +29,9 @@ export function Central() {
     <summary className="cursor-pointer font-semibold">Central WhatsApp {cloud && `· ${messages.length} para revisar`} · {pending.length} em aberto
       {due.length > 0 && <span className="text-red-700"> · {due.length} com entrega hoje ou atrasada</span>}
     </summary>
-    <p className="my-3 text-sm">{cloud ? 'Homologação com dados fictícios.' : 'Teste local com dados fictícios.'} Cole a ficha completa para criar um pedido ou apenas o cadastro. Nenhuma mensagem será enviada.</p>
+    <p className="my-3 text-sm">{cloud ? 'Homologação com dados fictícios.' : 'Teste local com dados fictícios.'} Cole a ficha completa para criar um pedido ou apenas o cadastro. Fichas pareadas com a mensagem da equipe viram pedido sozinhas; o que ficar aqui está sem par, repetido ou ambíguo.</p>
     {messages.map(m => <details key={m.message_id} className="mb-3 rounded-lg border p-3">
-      <summary className="cursor-pointer">{m.outgoing ? 'Pedido da equipe' : 'Cadastro recebido'} · {m.contact} · {new Date(m.received_at).toLocaleString('pt-BR')}</summary>
+      <summary className="cursor-pointer">{m.outgoing ? 'Pedido da equipe' : 'Cadastro recebido'} · {m.contact} · {new Date(m.received_at).toLocaleString('pt-BR')}{Date.now() - new Date(m.received_at).getTime() > 864e5 && ' · sem par há mais de 24h'}</summary>
       <pre className="my-3 whitespace-pre-wrap break-words font-sans">{m.body}</pre>
       <div className="flex flex-wrap gap-3">
         <button disabled={busy} className={button} onClick={() => {
