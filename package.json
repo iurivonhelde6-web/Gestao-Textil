@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.mjs"
+    "test": "node --import tsx --test tests/*.test.mjs",
+    "bundle:api": "node scripts/bundle-api.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.29.0",

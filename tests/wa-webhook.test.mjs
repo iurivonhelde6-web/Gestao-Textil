@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { Readable } from 'node:stream';
-import handler, { matchOrders, sendConfirmations } from '../api/whatsapp.ts';
+import handler, { matchOrders, sendConfirmations } from '../server/whatsapp.ts';
 
 const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'svc', WA_PHONE_ID: '1',
   WA_ACCESS_TOKEN: 'tok', WA_VERIFY_TOKEN: 'v', META_APP_SECRET: 'sec' };

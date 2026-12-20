@@ -61,3 +61,5 @@ Desenho em `docs/superpowers/specs/2026-12-20-whatsapp-pedido-automatico-design.
 7. A confirmação é reenviada no próximo evento do webhook se o envio falhar.
 
 Os testes do banco rodam com `npm test` (PGlite).
+
+A função do webhook é escrita em `server/whatsapp.ts` e empacotada em `api/whatsapp.js` (a Vercel não resolve imports de `src/` a partir de `api/`). Depois de editar, rode `npm run bundle:api`; o teste falha se o arquivo estiver desatualizado.

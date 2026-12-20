@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { classify, waPhone } from '../src/waClassify.js';
+import { classify, waPhone } from '../src/waClassify.ts';
 
 export const config = { api: { bodyParser: false } };
 
